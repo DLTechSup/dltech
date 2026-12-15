@@ -10,6 +10,7 @@
     setTimeout(go, 1200);
   } else { go(); }
 
+  var hasIO = "IntersectionObserver" in window;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* menu do celular */
@@ -35,8 +36,7 @@
     });
   }
 
-  var hasIO = "IntersectionObserver" in window;
-
+  
   /* cabeçalho ganha sombra ao rolar */
   var top = document.querySelector(".top");
   if (top) {
@@ -64,23 +64,129 @@
     items.forEach(function (el) { io.observe(el); });
   }
 
-  /* história do atendimento: o passo no meio da tela troca a cena */
-  var stage = document.querySelector(".story-stage");
-  var steps = [].slice.call(document.querySelectorAll(".story-step"));
-  if (stage && steps.length) {
-    var setStep = function (n) {
-      stage.setAttribute("data-step", n);
-      steps.forEach(function (s) { s.classList.toggle("is-on", s.getAttribute("data-step") === n); });
-    };
-    if (hasIO) {
-      var so = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { if (en.isIntersecting) setStep(en.target.getAttribute("data-step")); });
-      }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
-      steps.forEach(function (s) { so.observe(s); });
-    }
-    steps.forEach(function (s) {
-      s.addEventListener("click", function () { setStep(s.getAttribute("data-step")); });
+
+  /* palavras do título do topo entram uma a uma */
+  var wrapWords = function (node, cls, start) {
+    var i = start;
+    [].slice.call(node.childNodes).forEach(function (n) {
+      if (n.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(function (t) {
+          if (!t) return;
+          if (/^\s+$/.test(t)) { frag.appendChild(document.createTextNode(t)); return; }
+          var w = document.createElement("span");
+          w.className = cls; w.textContent = t; w.style.setProperty("--i", i++);
+          frag.appendChild(w);
+        });
+        n.parentNode.replaceChild(frag, n);
+      } else if (n.nodeType === 1) {
+        var inner = n.classList.contains("grad") ? cls + " grad" : cls;
+        n.classList.remove("grad");
+        i = wrapWords(n, inner, i);
+      }
     });
+    return i;
+  };
+  var h1 = document.querySelector(".hero h1");
+  if (h1) wrapWords(h1, "w", 0);
+
+  /* manifesto: cada palavra acende num trecho da rolagem */
+  var man = document.querySelector(".manifesto-text");
+  if (man) {
+    var total = wrapWords(man, "w", 0);
+    [].slice.call(man.querySelectorAll(".w")).forEach(function (w, k) {
+      var st = 12 + (k / total) * 38;
+      w.style.setProperty("--s", st.toFixed(1) + "%");
+      w.style.setProperty("--e", (st + 6).toFixed(1) + "%");
+    });
+  }
+
+  /* menu: o texto rola para cima ao passar o mouse */
+  [].slice.call(document.querySelectorAll(".nav a:not(.btn)")).forEach(function (a) {
+    var t = a.textContent;
+    a.textContent = "";
+    var r = document.createElement("span"); r.className = "roll";
+    var s1 = document.createElement("span"); s1.textContent = t;
+    var s2 = document.createElement("span"); s2.textContent = t; s2.setAttribute("aria-hidden", "true");
+    r.appendChild(s1); r.appendChild(s2); a.appendChild(r);
+  });
+
+  /* foco de luz que acompanha o mouse nos cartões e nos pontos do topo */
+  var fine = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  if (fine) {
+    var pend = null, ev = null;
+    document.addEventListener("pointermove", function (e) {
+      ev = e;
+      if (pend) return;
+      pend = requestAnimationFrame(function () {
+        pend = null;
+        var card = ev.target.closest && ev.target.closest(".spot");
+        if (card) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (ev.clientX - r.left) + "px");
+          card.style.setProperty("--my", (ev.clientY - r.top) + "px");
+        }
+        var hero = ev.target.closest && ev.target.closest(".hero");
+        if (hero) {
+          var h = hero.getBoundingClientRect();
+          hero.style.setProperty("--hx", (ev.clientX - h.left) + "px");
+          hero.style.setProperty("--hy", (ev.clientY - h.top) + "px");
+        }
+      });
+    }, { passive: true });
+  }
+
+  /* o cursor do técnico: mostra sozinho como o seletor funciona,
+     para assim que a pessoa toca nele e pode ser pausado */
+  var counter = document.querySelector(".counter");
+  if (counter && !reduce && hasIO) {
+    var rc = counter.querySelector(".rc");
+    var dbtn = counter.querySelector(".demo-btn");
+    var order = ["f1", "f4", "f6", "f3"];
+    var step = 0, timer = null, visible = false, paused = false, stopped = false;
+    var place = function (el) {
+      var c = counter.getBoundingClientRect(), r = el.getBoundingClientRect();
+      rc.style.setProperty("--rx", Math.round(r.left - c.left + r.width * 0.62) + "px");
+      rc.style.setProperty("--ry", Math.round(r.top - c.top + r.height * 0.55) + "px");
+      rc.classList.toggle("flip", (r.left - c.left + r.width * 0.62) > c.width - 150);
+    };
+    var tick = function () {
+      timer = null;
+      if (stopped || paused || !visible || document.hidden) return;
+      var id = order[step % order.length]; step++;
+      var lab = counter.querySelector('label[for="' + id + '"]');
+      var inp = document.getElementById(id);
+      if (!lab || !inp) return;
+      place(lab);
+      timer = setTimeout(function () {
+        if (stopped || paused) return;
+        rc.classList.remove("click"); void rc.offsetWidth; rc.classList.add("click");
+        inp.checked = true;
+        timer = setTimeout(tick, 4200);
+      }, 1000);
+    };
+    var run = function () { if (!timer && !stopped && !paused && visible) timer = setTimeout(tick, 400); };
+    var halt = function () { if (timer) { clearTimeout(timer); timer = null; } };
+    var stop = function () { stopped = true; halt(); counter.classList.remove("demo-on", "demo-paused"); };
+    setTimeout(function () {
+      if (stopped) return;
+      counter.classList.add("demo-on");
+      var first = counter.querySelector('label[for="f3"]');
+      if (first) { place(first); }
+      new IntersectionObserver(function (en) {
+        visible = en[0].isIntersecting;
+        if (visible) run(); else halt();
+      }, { threshold: 0.4 }).observe(counter);
+    }, 2200);
+    counter.addEventListener("change", stop);
+    counter.addEventListener("pointerdown", function (e) { if (!e.target.closest(".demo-btn")) stop(); });
+    if (dbtn) dbtn.addEventListener("click", function () {
+      paused = !paused;
+      counter.classList.toggle("demo-paused", paused);
+      dbtn.textContent = paused ? "Retomar demonstração" : "Pausar demonstração";
+      if (paused) halt(); else run();
+    });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) halt(); else run(); });
   }
 
   /* números contam quando aparecem */
