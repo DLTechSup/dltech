@@ -19,24 +19,25 @@
     --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* a marca DLTech no escuro: quase preto azulado, o azul do logo aceso e um ciano de apoio */
-  --color-paper: oklch(13.5% 0.022 264); --color-paper-2: oklch(16.5% 0.026 264); --color-paper-3: oklch(21% 0.03 264);
-  --color-ink: oklch(97% 0.006 255); --color-ink-2: oklch(80% 0.02 258); --color-muted: oklch(66% 0.025 258);
-  --color-rule: oklch(100% 0 0 / 0.09); --color-line-strong: oklch(100% 0 0 / 0.18);
-  --color-accent: oklch(53% 0.22 262); --color-accent-2: oklch(76% 0.13 252); --color-accent-ink: oklch(99% 0.004 255); --color-focus: oklch(80% 0.13 252);
-  --color-on-ink: oklch(97% 0.006 255); --color-on-ink-muted: oklch(80% 0.02 258); --color-on-ink-rule: oklch(100% 0 0 / 0.12);
+  /* a marca DLTech no claro tecnológico: papel azul-gelo com grade técnica, o azul-marinho do texto do logo e o azul do logo */
+  --color-paper: oklch(97.8% 0.011 250); --color-paper-2: oklch(95.6% 0.017 250); --color-paper-3: oklch(92.2% 0.026 250);
+  --color-grid: oklch(53% 0.22 262 / 0.055); --color-net: oklch(53% 0.22 262 / 0.7); --color-net-hot: oklch(62% 0.2 245);
+  --color-ink: oklch(21% 0.045 252); --color-ink-2: oklch(34% 0.04 252); --color-muted: oklch(47% 0.025 252);
+  --color-rule: oklch(21% 0.045 252 / 0.1); --color-line-strong: oklch(21% 0.045 252 / 0.18);
+  --color-accent: oklch(53% 0.22 262); --color-accent-2: oklch(47% 0.2 260); --color-accent-ink: oklch(99% 0.004 255); --color-focus: oklch(53% 0.22 262);
+  --color-navy: oklch(21% 0.045 252); --color-on-ink: oklch(97% 0.006 255); --color-on-ink-muted: oklch(82% 0.02 252); --color-on-ink-rule: oklch(100% 0 0 / 0.14);
   --color-focus-on-ink: oklch(80% 0.13 252);
-  --color-accent-soft: oklch(60% 0.215 260 / 0.16); --color-accent-on-ink: oklch(76% 0.13 252);
-  --color-ink-raised: oklch(18.5% 0.028 264); --color-ink-deep: oklch(10% 0.02 264);
-  --color-surface: oklch(100% 0 0 / 0.035); --color-surface-2: oklch(100% 0 0 / 0.065); --color-glass: oklch(15% 0.024 264 / 0.62);
-  --color-bright: oklch(98.5% 0.004 255); --color-bright-2: oklch(90% 0.012 255); --color-on-bright: oklch(17% 0.03 262);
-  --color-glow: oklch(60% 0.215 260 / 0.42); --color-glow-2: oklch(58% 0.16 256 / 0.24); --color-glow-soft: oklch(60% 0.215 260 / 0.14);
-  --color-dot: oklch(100% 0 0 / 0.07); --color-dot-hot: oklch(76% 0.13 252 / 0.75);
+  --color-accent-soft: oklch(94.5% 0.035 260); --color-accent-on-ink: oklch(78% 0.13 255);
+  --color-ink-raised: oklch(96% 0.01 255); --color-ink-deep: oklch(96.5% 0.01 255);
+  --color-surface: oklch(100% 0 0); --color-surface-2: oklch(98% 0.006 255); --color-glass: oklch(99.5% 0.003 255 / 0.72);
+  --color-bright: oklch(100% 0 0); --color-bright-2: oklch(94% 0.014 255); --color-on-bright: oklch(21% 0.045 252);
+  --color-glow: oklch(60% 0.2 260 / 0.22); --color-glow-2: oklch(65% 0.15 256 / 0.16); --color-glow-soft: oklch(60% 0.2 260 / 0.09); --color-glow-strong: oklch(53% 0.22 262 / 0.55);
+  --color-dot: oklch(21% 0.045 252 / 0.09); --color-dot-hot: oklch(53% 0.22 262 / 0.7);
   --color-accent-shade: oklch(36% 0.17 262 / 0.85); --color-sheen: oklch(100% 0 0 / 0.28); --color-sheen-soft: oklch(100% 0 0 / 0.22);
-  --color-success: oklch(80% 0.15 155); --color-success-soft: oklch(80% 0.15 155 / 0.14);
-  --color-error: oklch(70% 0.17 25);
-  --shadow-lift: 0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 20px 40px -12px oklch(5% 0.02 264 / 0.7);
-  --shadow-float: 0 1px 0 oklch(100% 0 0 / 0.08) inset, 0 40px 80px -20px oklch(3% 0.02 264 / 0.85);
+  --color-success: oklch(50% 0.12 150); --color-success-soft: oklch(94% 0.05 150);
+  --color-error: oklch(52% 0.19 27);
+  --shadow-lift: 0 1px 2px oklch(21% 0.045 252 / 0.06), 0 14px 32px -10px oklch(21% 0.045 252 / 0.16);
+  --shadow-float: 0 2px 4px oklch(21% 0.045 252 / 0.05), 0 32px 64px -20px oklch(21% 0.045 252 / 0.24);
 
   --font-display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif; --font-body: "Inter", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
   --display-weight: 700;

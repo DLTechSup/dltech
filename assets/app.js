@@ -136,6 +136,113 @@
     }, { passive: true });
   }
 
+  /* a rede de conexões do topo: pontos ligados, pulsos de dados correndo nas linhas */
+  var setNetPaused = function () {};
+  var cv = document.querySelector(".net");
+  if (cv && cv.getContext) {
+    var ctx = cv.getContext("2d");
+    var tok = getComputedStyle(document.documentElement);
+    var cLine = tok.getPropertyValue("--color-net").trim();
+    var cNode = tok.getPropertyValue("--color-accent").trim();
+    var cHot = tok.getPropertyValue("--color-net-hot").trim();
+    var W = 0, H = 0, nodes = [], edges = [], pulses = [], mx = -9999, my = -9999;
+    var visibleNet = true, pausedNet = false, raf = null, lastT = 0, lastSpawn = 0;
+    var build = function () {
+      var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var seed = 11, rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      var n = W < 640 ? 16 : 34, i, j;
+      nodes = [];
+      for (i = 0; i < n; i++) nodes.push({ x: W * (0.04 + 0.92 * rnd()), y: H * (0.1 + 0.8 * rnd()), vx: (rnd() - 0.5) * 0.06, vy: (rnd() - 0.5) * 0.06, r: 1.8 + rnd() * 1.6, glow: 0 });
+      edges = []; var seen = {};
+      for (i = 0; i < n; i++) {
+        var near = nodes.map(function (o, k) { return { k: k, d: Math.hypot(o.x - nodes[i].x, o.y - nodes[i].y) }; })
+          .filter(function (o) { return o.k !== i; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+        for (j = 0; j < near.length; j++) {
+          var key = Math.min(i, near[j].k) + "-" + Math.max(i, near[j].k);
+          if (!seen[key]) { seen[key] = 1; edges.push([i, near[j].k]); }
+        }
+      }
+      pulses = [];
+    };
+    var draw = function (t) {
+      var dt = lastT ? Math.min(t - lastT, 50) : 16; lastT = t;
+      ctx.clearRect(0, 0, W, H);
+      var i, a, b, e;
+      for (i = 0; i < nodes.length; i++) {
+        var o = nodes[i];
+        if (raf) {
+          o.x += o.vx * dt / 16; o.y += o.vy * dt / 16;
+          if (o.x < 0 || o.x > W) o.vx *= -1;
+          if (o.y < 0 || o.y > H) o.vy *= -1;
+        }
+        o.glow = Math.max(0, o.glow - dt / 900);
+      }
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = cLine;
+      for (i = 0; i < edges.length; i++) {
+        a = nodes[edges[i][0]]; b = nodes[edges[i][1]];
+        var d = Math.hypot((a.x + b.x) / 2 - mx, (a.y + b.y) / 2 - my);
+        ctx.globalAlpha = 0.42 + Math.max(0, 1 - d / 180) * 0.5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (i = pulses.length - 1; i >= 0; i--) {
+        var p = pulses[i]; e = edges[p.e];
+        a = nodes[e[p.dir ? 0 : 1]]; b = nodes[e[p.dir ? 1 : 0]];
+        p.t += p.sp * dt;
+        if (p.t >= 1) { b.glow = 1; pulses.splice(i, 1); continue; }
+        var t0 = Math.max(0, p.t - 0.18);
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = cHot; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0); ctx.lineTo(a.x + (b.x - a.x) * p.t, a.y + (b.y - a.y) * p.t); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.fillStyle = cHot;
+        ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * p.t, a.y + (b.y - a.y) * p.t, 2.4, 0, 6.2832); ctx.fill();
+      }
+      ctx.lineWidth = 1;
+      for (i = 0; i < nodes.length; i++) {
+        var q = nodes[i];
+        ctx.globalAlpha = 0.85; ctx.fillStyle = cNode;
+        ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.2832); ctx.fill();
+        if (q.glow > 0) {
+          ctx.globalAlpha = q.glow * 0.7; ctx.strokeStyle = cHot;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r + (1 - q.glow) * 14, 0, 6.2832); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (raf !== null) {
+        if (t - lastSpawn > 260 && pulses.length < 14 && edges.length) {
+          lastSpawn = t;
+          pulses.push({ e: (Math.random() * edges.length) | 0, dir: Math.random() < 0.5, t: 0, sp: 0.0006 + Math.random() * 0.0007 });
+        }
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    var startNet = function () {
+      if (raf !== null || reduce || pausedNet || !visibleNet || document.hidden) return;
+      lastT = 0; raf = requestAnimationFrame(draw);
+    };
+    var stopNet = function () { if (raf !== null) { cancelAnimationFrame(raf); raf = null; } };
+    build();
+    if (reduce) { draw(0); } else { startNet(); }
+    setNetPaused = function (p) { pausedNet = p; if (p) stopNet(); else startNet(); };
+    var rsz = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rsz);
+      rsz = setTimeout(function () { build(); if (raf === null) draw(0); }, 200);
+    });
+    if (hasIO) new IntersectionObserver(function (en) {
+      visibleNet = en[0].isIntersecting;
+      if (visibleNet) startNet(); else stopNet();
+    }).observe(cv);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stopNet(); else startNet(); });
+    var heroEl = document.querySelector(".hero");
+    if (heroEl && fine) {
+      heroEl.addEventListener("pointermove", function (ev) { var r = cv.getBoundingClientRect(); mx = ev.clientX - r.left; my = ev.clientY - r.top; }, { passive: true });
+      heroEl.addEventListener("pointerleave", function () { mx = -9999; my = -9999; });
+    }
+  }
+
   /* o cursor do técnico: mostra sozinho como o seletor funciona,
      para assim que a pessoa toca nele e pode ser pausado */
   var counter = document.querySelector(".counter");
@@ -167,7 +274,8 @@
     };
     var run = function () { if (!timer && !stopped && !paused && visible) timer = setTimeout(tick, 400); };
     var halt = function () { if (timer) { clearTimeout(timer); timer = null; } };
-    var stop = function () { stopped = true; halt(); counter.classList.remove("demo-on", "demo-paused"); };
+    var stop = function () { stopped = true; halt(); counter.classList.remove("demo-on"); };
+    counter.classList.add("has-motion");
     setTimeout(function () {
       if (stopped) return;
       counter.classList.add("demo-on");
@@ -183,7 +291,8 @@
     if (dbtn) dbtn.addEventListener("click", function () {
       paused = !paused;
       counter.classList.toggle("demo-paused", paused);
-      dbtn.textContent = paused ? "Retomar demonstração" : "Pausar demonstração";
+      dbtn.textContent = paused ? "Retomar animação" : "Pausar animação";
+      setNetPaused(paused);
       if (paused) halt(); else run();
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) halt(); else run(); });
