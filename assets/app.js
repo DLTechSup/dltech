@@ -168,7 +168,7 @@
       pulses = [];
     };
     var draw = function (t) {
-      var dt = lastT ? Math.min(t - lastT, 50) : 16; lastT = t;
+      var dt = lastT && t > lastT ? Math.min(t - lastT, 50) : 16; if (t) lastT = t;
       ctx.clearRect(0, 0, W, H);
       var i, a, b, e;
       for (i = 0; i < nodes.length; i++) {
@@ -178,7 +178,7 @@
           if (o.x < 0 || o.x > W) o.vx *= -1;
           if (o.y < 0 || o.y > H) o.vy *= -1;
         }
-        o.glow = Math.max(0, o.glow - dt / 900);
+        o.glow = Math.min(1, Math.max(0, o.glow - dt / 900));
       }
       ctx.lineWidth = 1;
       ctx.strokeStyle = cLine;
